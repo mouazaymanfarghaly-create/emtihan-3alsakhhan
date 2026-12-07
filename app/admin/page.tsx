@@ -28,6 +28,16 @@ type Answer = {
   earned: number;
 };
 
+type ExamQuestion = {
+  id: string;
+  text: string;
+  type: "mcq" | "essay";
+  options?: string[];
+  correctAnswers?: number[];
+  maxSelections?: number;
+  points: number;
+};
+
 type Submission = {
   id: string;
   student: {
@@ -43,6 +53,8 @@ type Submission = {
   showInLeaderboard?: boolean;
 };
 
+const emptyOptions = ["", "", "", ""];
+
 export default function Admin() {
   const [user, setUser] = useState<User | null>(null);
   const [admin, setAdmin] = useState(false);
@@ -54,10 +66,18 @@ export default function Admin() {
   const [busy, setBusy] = useState(false);
 
   const [subs, setSubs] = useState<Submission[]>([]);
+
   const [title, setTitle] = useState("");
   const [grade, setGrade] = useState("الثالث الثانوي");
   const [description, setDescription] = useState("");
-  const [questions, setQuestions] = useState("[]");
+
+  const [questions, setQuestions] = useState<ExamQuestion[]>([]);
+  const [questionText, setQuestionText] = useState("");
+  const [questionType, setQuestionType] = useState<"mcq" | "essay">("mcq");
+  const [options, setOptions] = useState<string[]>(emptyOptions);
+  const [correctOption, setCorrectOption] = useState(0);
+  const [points, setPoints] = useState(2);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
@@ -70,9 +90,7 @@ export default function Admin() {
       }
 
       try {
-        const userDoc = await getDoc(
-          doc(db, "users", currentUser.uid)
-        );
+        const userDoc = await getDoc(doc(db, "users", currentUser.uid));
 
         const isAdmin =
           userDoc.exists() &&
@@ -84,13 +102,13 @@ export default function Admin() {
           await loadSubmissions();
         } else {
           setError(
-            "تم تسجيل الدخول، لكن هذا الحساب ليس لديه صلاحية الإدارة. راجع users في Firestore."
+            "تم تسجيل الدخول، لكن هذا الحساب ليس لديه صلاحية الإدارة."
           );
         }
-      } catch (err: any) {
+      } catch (err) {
         console.error("Admin verification error:", err);
         setError(
-          "تعذر التحقق من صلاحيات الإدارة. راجع قواعد Firestore واتصال Firebase."
+          "تعذر التحقق من صلاحيات الإدارة. راجع قواعد Firestore."
         );
       } finally {
         setChecking(false);
@@ -127,39 +145,136 @@ export default function Admin() {
     setBusy(true);
 
     try {
-      await signInWithEmailAndPassword(
-        auth,
-        email.trim(),
-        password
-      );
+      await signInWithEmailAndPassword(auth, email.trim(), password);
     } catch (err: any) {
       console.error("Login error:", err.code, err.message);
 
       const messages: Record<string, string> = {
-        "auth/invalid-credential":
-          "الإيميل أو كلمة المرور غير صحيحة.",
-        "auth/user-not-found":
-          "الحساب غير موجود في Firebase Authentication.",
-        "auth/wrong-password":
-          "كلمة المرور غير صحيحة.",
-        "auth/invalid-email":
-          "صيغة البريد الإلكتروني غير صحيحة.",
-        "auth/user-disabled":
-          "هذا الحساب موقوف في Firebase.",
-        "auth/too-many-requests":
-          "محاولات تسجيل الدخول كثيرة. حاول لاحقًا.",
-        "auth/network-request-failed":
-          "تعذر الاتصال بالإنترنت.",
+        "auth/invalid-credential": "الإيميل أو كلمة المرور غير صحيحة.",
+        "auth/user-not-found": "الحساب غير موجود في Firebase Authentication.",
+        "auth/wrong-password": "كلمة المرور غير صحيحة.",
+        "auth/invalid-email": "صيغة البريد الإلكتروني غير صحيحة.",
+        "auth/user-disabled": "هذا الحساب موقوف في Firebase.",
+        "auth/too-many-requests": "محاولات تسجيل الدخول كثيرة. حاول لاحقًا.",
+        "auth/network-request-failed": "تعذر الاتصال بالإنترنت.",
         "auth/operation-not-allowed":
-          "تسجيل الدخول بالبريد وكلمة المرور غير مفعّل في Firebase."
+          "تسجيل الدخول بالبريد وكلمة المرور غير مفعّل.",
       };
 
-      setError(
-        messages[err.code] ||
-        `حدث خطأ: ${err.code || err.message}`
-      );
+      setError(messages[err.code] || `حدث خطأ: ${err.code || err.message}`);
     } finally {
       setBusy(false);
+    }
+  }
+
+  function resetQuestionForm() {
+    setQuestionText("");
+    setQuestionType("mcq");
+    setOptions([...emptyOptions]);
+    setCorrectOption(0);
+    setPoints(2);
+    setEditingId(null);
+  }
+
+  function addOption() {
+    if (options.length >= 6) return;
+    setOptions((previous) => [...previous, ""]);
+  }
+
+  function removeOption(index: number) {
+    if (options.length <= 2) return;
+
+    setOptions((previous) => previous.filter((_, i) => i !== index));
+
+    setCorrectOption((previous) => {
+      if (previous === index) return 0;
+      if (previous > index) return previous - 1;
+      return previous;
+    });
+  }
+
+  function updateOption(index: number, value: string) {
+    setOptions((previous) =>
+      previous.map((option, i) => (i === index ? value : option))
+    );
+  }
+
+  function saveQuestion() {
+    setError("");
+
+    if (!questionText.trim()) {
+      setError("اكتب نص السؤال أولًا.");
+      return;
+    }
+
+    if (!Number.isFinite(points) || points <= 0) {
+      setError("درجة السؤال يجب أن تكون أكبر من صفر.");
+      return;
+    }
+
+    let newQuestion: ExamQuestion;
+
+    if (questionType === "mcq") {
+      const cleanOptions = options.map((option) => option.trim());
+
+      if (cleanOptions.length < 2 || cleanOptions.some((option) => !option)) {
+        setError("اكتب الاختيارات كلها، ويجب أن يكون هناك اختياران على الأقل.");
+        return;
+      }
+
+      newQuestion = {
+        id: editingId || `q_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        text: questionText.trim(),
+        type: "mcq",
+        options: cleanOptions,
+        correctAnswers: [correctOption],
+        maxSelections: 1,
+        points,
+      };
+    } else {
+      newQuestion = {
+        id: editingId || `q_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        text: questionText.trim(),
+        type: "essay",
+        points,
+      };
+    }
+
+    if (editingId) {
+      setQuestions((previous) =>
+        previous.map((q) => (q.id === editingId ? newQuestion : q))
+      );
+    } else {
+      setQuestions((previous) => [...previous, newQuestion]);
+    }
+
+    resetQuestionForm();
+  }
+
+  function editQuestion(question: ExamQuestion) {
+    setEditingId(question.id);
+    setQuestionText(question.text);
+    setQuestionType(question.type);
+    setPoints(question.points);
+
+    if (question.type === "mcq") {
+      setOptions(question.options?.length ? [...question.options] : [...emptyOptions]);
+      setCorrectOption(question.correctAnswers?.[0] ?? 0);
+    } else {
+      setOptions([...emptyOptions]);
+      setCorrectOption(0);
+    }
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function deleteQuestion(id: string) {
+    if (!window.confirm("هل تريد حذف هذا السؤال؟")) return;
+
+    setQuestions((previous) => previous.filter((q) => q.id !== id));
+
+    if (editingId === id) {
+      resetQuestionForm();
     }
   }
 
@@ -167,49 +282,51 @@ export default function Admin() {
     e.preventDefault();
     setError("");
 
+    if (!title.trim()) {
+      setError("اكتب اسم الامتحان.");
+      return;
+    }
+
+    if (questions.length === 0) {
+      setError("أضف سؤالًا واحدًا على الأقل قبل نشر الامتحان.");
+      return;
+    }
+
+    setBusy(true);
+
     try {
-      const parsed = JSON.parse(questions);
-
-      if (!Array.isArray(parsed)) {
-        throw new Error("Questions must be an array");
-      }
-
       await addDoc(collection(db, "exams"), {
-        title,
+        title: title.trim(),
         grade,
-        description,
-        questions: parsed,
+        description: description.trim(),
+        questions,
         published: true,
         createdAt: new Date(),
       });
 
       setTitle("");
       setDescription("");
-      setQuestions("[]");
+      setGrade("الثالث الثانوي");
+      setQuestions([]);
+      resetQuestionForm();
 
       alert("تم إنشاء الامتحان ونشره بنجاح.");
     } catch (err) {
       console.error("Create exam error:", err);
-      setError(
-        "تأكد من كتابة الأسئلة بصيغة JSON صحيحة."
-      );
+      setError("تعذر إنشاء الامتحان. راجع صلاحيات Firestore.");
+    } finally {
+      setBusy(false);
     }
   }
 
-  async function saveSub(
-    submission: Submission,
-    released: boolean
-  ) {
+  async function saveSub(submission: Submission, released: boolean) {
     try {
-      await updateDoc(
-        doc(db, "submissions", submission.id),
-        {
-          answers: submission.answers,
-          total: Number(submission.total || 0),
-          released,
-          showInLeaderboard: !!submission.showInLeaderboard,
-        }
-      );
+      await updateDoc(doc(db, "submissions", submission.id), {
+        answers: submission.answers,
+        total: Number(submission.total || 0),
+        released,
+        showInLeaderboard: !!submission.showInLeaderboard,
+      });
 
       await loadSubmissions();
 
@@ -243,15 +360,10 @@ export default function Admin() {
       <main className="container section">
         <a href="/">← الرئيسية</a>
 
-        <div
-          className="card"
-          style={{ maxWidth: 500, margin: "30px auto" }}
-        >
+        <div className="card" style={{ maxWidth: 500, margin: "30px auto" }}>
           <h1>دخول الإدارة</h1>
 
-          <p className="muted">
-            حساب الإدارة المصرح به فقط.
-          </p>
+          <p className="muted">حساب الإدارة المصرح به فقط.</p>
 
           {!user && (
             <form className="form" onSubmit={login}>
@@ -290,11 +402,7 @@ export default function Admin() {
           )}
 
           {user && (
-            <button
-              className="btn red"
-              onClick={logout}
-              style={{ marginTop: 12 }}
-            >
+            <button className="btn red" onClick={logout} style={{ marginTop: 12 }}>
               تسجيل الخروج
             </button>
           )}
@@ -316,12 +424,10 @@ export default function Admin() {
         </button>
       </div>
 
-      {error && (
-        <p className="error">{error}</p>
-      )}
+      {error && <p className="error">{error}</p>}
 
       <div className="card">
-        <h2>إنشاء امتحان</h2>
+        <h2>إنشاء امتحان جديد</h2>
 
         <form className="form" onSubmit={createExam}>
           <div className="field">
@@ -330,15 +436,13 @@ export default function Admin() {
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
+              placeholder="مثال: امتحان الفصل الأول"
             />
           </div>
 
           <div className="field">
             <label>الصف</label>
-            <select
-              value={grade}
-              onChange={(e) => setGrade(e.target.value)}
-            >
+            <select value={grade} onChange={(e) => setGrade(e.target.value)}>
               <option>الثاني الثانوي</option>
               <option>الثالث الثانوي</option>
             </select>
@@ -349,25 +453,182 @@ export default function Admin() {
             <input
               value={description}
               onChange={(e) => setDescription(e.target.value)}
+              placeholder="وصف مختصر للامتحان"
+            />
+          </div>
+
+          <hr />
+
+          <h3>{editingId ? "تعديل السؤال" : "إضافة سؤال"}</h3>
+
+          <div className="field">
+            <label>نص السؤال</label>
+            <textarea
+              rows={3}
+              value={questionText}
+              onChange={(e) => setQuestionText(e.target.value)}
+              placeholder="اكتب السؤال هنا..."
             />
           </div>
 
           <div className="field">
-            <label>الأسئلة (JSON)</label>
-            <textarea
-              rows={10}
-              value={questions}
-              onChange={(e) => setQuestions(e.target.value)}
-            />
-
-            <small>
-              مثال:
-              [{"{"}"id":"q1","text":"نص السؤال","type":"mcq","options":["أ","ب"],"correctAnswers":[0],"maxSelections":1,"points":2{"}"}]
-            </small>
+            <label>نوع السؤال</label>
+            <select
+              value={questionType}
+              onChange={(e) => setQuestionType(e.target.value as "mcq" | "essay")}
+            >
+              <option value="mcq">اختيار من متعدد</option>
+              <option value="essay">سؤال مقالي</option>
+            </select>
           </div>
 
-          <button className="btn">
-            نشر الامتحان
+          {questionType === "mcq" && (
+            <div className="field">
+              <label>الاختيارات — حدد الإجابة الصحيحة الواحدة</label>
+
+              {options.map((option, index) => (
+                <div
+                  key={index}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    marginBottom: 10,
+                  }}
+                >
+                  <input
+                    type="radio"
+                    name="correctOption"
+                    checked={correctOption === index}
+                    onChange={() => setCorrectOption(index)}
+                    aria-label={`تحديد الاختيار ${index + 1} كإجابة صحيحة`}
+                  />
+
+                  <input
+                    value={option}
+                    onChange={(e) => updateOption(index, e.target.value)}
+                    placeholder={`الاختيار ${index + 1}`}
+                    style={{ flex: 1 }}
+                  />
+
+                  <button
+                    type="button"
+                    className="btn red"
+                    disabled={options.length <= 2}
+                    onClick={() => removeOption(index)}
+                  >
+                    حذف
+                  </button>
+                </div>
+              ))}
+
+              <button
+                type="button"
+                className="btn"
+                disabled={options.length >= 6}
+                onClick={addOption}
+              >
+                + إضافة اختيار
+              </button>
+
+              <small className="muted">
+                الدائرة بجوار الاختيار تحدد الإجابة الصحيحة. الطالب يختار إجابة واحدة فقط.
+              </small>
+            </div>
+          )}
+
+          {questionType === "essay" && (
+            <p className="muted">
+              السؤال المقالي سيجيب عنه الطالب كتابةً، وتقوم الإدارة بتصحيحه يدويًا.
+            </p>
+          )}
+
+          <div className="field">
+            <label>درجة السؤال</label>
+            <input
+              type="number"
+              min="1"
+              step="1"
+              value={points}
+              onChange={(e) => setPoints(Number(e.target.value))}
+            />
+          </div>
+
+          <button type="button" className="btn" onClick={saveQuestion}>
+            {editingId ? "حفظ تعديل السؤال" : "+ إضافة السؤال للامتحان"}
+          </button>
+
+          {editingId && (
+            <button
+              type="button"
+              className="btn red"
+              onClick={resetQuestionForm}
+            >
+              إلغاء التعديل
+            </button>
+          )}
+
+          <hr />
+
+          <h3>أسئلة الامتحان ({questions.length})</h3>
+
+          {questions.length === 0 ? (
+            <p className="muted">لم تتم إضافة أسئلة بعد.</p>
+          ) : (
+            questions.map((question, index) => (
+              <div
+                className="question"
+                key={question.id}
+                style={{ marginBottom: 12 }}
+              >
+                <div className="topbar">
+                  <b>السؤال {index + 1}</b>
+                  <span className="badge">
+                    {question.type === "mcq" ? "اختيار من متعدد" : "مقالي"}
+                  </span>
+                </div>
+
+                <p>{question.text}</p>
+
+                {question.type === "mcq" && (
+                  <div style={{ margin: "10px 0" }}>
+                    {question.options?.map((option, optionIndex) => (
+                      <p key={optionIndex}>
+                        {optionIndex === question.correctAnswers?.[0] ? "✓ " : "○ "}
+                        {option}
+                        {optionIndex === question.correctAnswers?.[0] && (
+                          <span className="muted"> — الإجابة الصحيحة</span>
+                        )}
+                      </p>
+                    ))}
+                  </div>
+                )}
+
+                <p className="muted">الدرجة: {question.points}</p>
+
+                <div className="actions">
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => editQuestion(question)}
+                  >
+                    تعديل
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn red"
+                    onClick={() => deleteQuestion(question.id)}
+                  >
+                    حذف
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+
+          <button className="btn olive" type="submit" disabled={busy || questions.length === 0}>
+            {busy ? "جارٍ نشر الامتحان..." : "نشر الامتحان"}
           </button>
         </form>
       </div>
@@ -382,9 +643,7 @@ export default function Admin() {
         </div>
 
         {subs.length === 0 ? (
-          <div className="card center">
-            لا توجد تسليمات حتى الآن.
-          </div>
+          <div className="card center">لا توجد تسليمات حتى الآن.</div>
         ) : (
           subs.map((submission) => (
             <SubmissionCard
@@ -493,17 +752,11 @@ function SubmissionCard({
       </label>
 
       <div className="actions">
-        <button
-          className="btn"
-          onClick={() => onSave(s, false)}
-        >
+        <button className="btn" onClick={() => onSave(s, false)}>
           حفظ الدرجات
         </button>
 
-        <button
-          className="btn olive"
-          onClick={() => onSave(s, true)}
-        >
+        <button className="btn olive" onClick={() => onSave(s, true)}>
           حفظ ونشر النتيجة
         </button>
       </div>
