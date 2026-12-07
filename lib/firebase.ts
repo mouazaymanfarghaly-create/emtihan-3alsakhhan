@@ -4,7 +4,7 @@ import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyApEhnow7B7NW03kfvb2LzvtF8KZUI56Ilw",
+  apiKey: "AIzaSyBv1LDaCOZrz5AXo0WBoK6tUVoEuwUhPTM",
   authDomain: "emthan-3al-sakhan.firebaseapp.com",
   projectId: "emthan-3al-sakhan",
   storageBucket: "emthan-3al-sakhan.firebasestorage.app",
