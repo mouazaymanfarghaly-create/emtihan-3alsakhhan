@@ -12,12 +12,14 @@ import {
 import {
   addDoc,
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
   orderBy,
   query,
   updateDoc,
+  where,
 } from "firebase/firestore";
 
 import { auth, db } from "@/lib/firebase";
@@ -38,19 +40,36 @@ type ExamQuestion = {
   points: number;
 };
 
+type ExamRecord = {
+  id: string;
+  title: string;
+  grade?: string;
+  description?: string;
+  questions: ExamQuestion[];
+  published?: boolean;
+};
+
 type Submission = {
   id: string;
+  examId?: string;
   student: {
     name: string;
     email: string;
     phone: string;
     parentPhone: string;
+    governorate?: string;
+    studentType?: string;
+    centerName?: string;
   };
   examTitle: string;
   answers: Answer[];
   total: number;
   released: boolean;
   showInLeaderboard?: boolean;
+  examSnapshot?: {
+    title: string;
+    questions: ExamQuestion[];
+  };
 };
 
 const emptyOptions = ["", "", "", ""];
@@ -66,6 +85,7 @@ export default function Admin() {
   const [busy, setBusy] = useState(false);
 
   const [subs, setSubs] = useState<Submission[]>([]);
+  const [exams, setExams] = useState<ExamRecord[]>([]);
 
   const [title, setTitle] = useState("");
   const [grade, setGrade] = useState("الثالث الثانوي");
@@ -93,23 +113,18 @@ export default function Admin() {
         const userDoc = await getDoc(doc(db, "users", currentUser.uid));
 
         const isAdmin =
-          userDoc.exists() &&
-          userDoc.data().role === "admin";
+          userDoc.exists() && userDoc.data().role === "admin";
 
         setAdmin(isAdmin);
 
         if (isAdmin) {
-          await loadSubmissions();
+          await Promise.all([loadSubmissions(), loadExams()]);
         } else {
-          setError(
-            "تم تسجيل الدخول، لكن هذا الحساب ليس لديه صلاحية الإدارة."
-          );
+          setError("تم تسجيل الدخول، لكن هذا الحساب ليس لديه صلاحية الإدارة.");
         }
       } catch (err) {
         console.error("Admin verification error:", err);
-        setError(
-          "تعذر التحقق من صلاحيات الإدارة. راجع قواعد Firestore."
-        );
+        setError("تعذر التحقق من صلاحيات الإدارة. راجع قواعد Firestore.");
       } finally {
         setChecking(false);
       }
@@ -121,10 +136,7 @@ export default function Admin() {
   async function loadSubmissions() {
     try {
       const snapshot = await getDocs(
-        query(
-          collection(db, "submissions"),
-          orderBy("createdAt", "desc")
-        )
+        query(collection(db, "submissions"), orderBy("createdAt", "desc"))
       );
 
       setSubs(
@@ -137,6 +149,26 @@ export default function Admin() {
       console.error("Loading submissions error:", err);
       setError("تعذر تحميل تسليمات الطلاب. راجع قواعد Firestore.");
     }
+  }
+
+  async function loadExams() {
+    try {
+      const snapshot = await getDocs(collection(db, "exams"));
+
+      setExams(
+        snapshot.docs.map((d) => ({
+          id: d.id,
+          ...d.data(),
+        } as ExamRecord))
+      );
+    } catch (err) {
+      console.error("Loading exams error:", err);
+      setError("تعذر تحميل قائمة الامتحانات. راجع قواعد Firestore.");
+    }
+  }
+
+  async function refreshAll() {
+    await Promise.all([loadSubmissions(), loadExams()]);
   }
 
   async function login(e: FormEvent) {
@@ -223,7 +255,9 @@ export default function Admin() {
       }
 
       newQuestion = {
-        id: editingId || `q_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        id:
+          editingId ||
+          `q_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
         text: questionText.trim(),
         type: "mcq",
         options: cleanOptions,
@@ -233,7 +267,9 @@ export default function Admin() {
       };
     } else {
       newQuestion = {
-        id: editingId || `q_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        id:
+          editingId ||
+          `q_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
         text: questionText.trim(),
         type: "essay",
         points,
@@ -258,7 +294,9 @@ export default function Admin() {
     setPoints(question.points);
 
     if (question.type === "mcq") {
-      setOptions(question.options?.length ? [...question.options] : [...emptyOptions]);
+      setOptions(
+        question.options?.length ? [...question.options] : [...emptyOptions]
+      );
       setCorrectOption(question.correctAnswers?.[0] ?? 0);
     } else {
       setOptions([...emptyOptions]);
@@ -310,10 +348,57 @@ export default function Admin() {
       setQuestions([]);
       resetQuestionForm();
 
+      await loadExams();
       alert("تم إنشاء الامتحان ونشره بنجاح.");
     } catch (err) {
       console.error("Create exam error:", err);
       setError("تعذر إنشاء الامتحان. راجع صلاحيات Firestore.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteExam(exam: ExamRecord) {
+    const confirmed = window.confirm(
+      `هل أنت متأكد من حذف امتحان "${exam.title}"؟\n\nسيختفي الامتحان من الموقع، لكن تسليمات الطلاب ونتائجهم ستظل محفوظة.`
+    );
+
+    if (!confirmed) return;
+
+    setBusy(true);
+    setError("");
+
+    try {
+      // حفظ نسخة من الأسئلة داخل كل تسليم مرتبط بالامتحان
+      // حتى تظل إجابات الطلاب قابلة للمراجعة بعد حذف الامتحان.
+      const relatedSubs = await getDocs(
+        query(
+          collection(db, "submissions"),
+          where("examId", "==", exam.id)
+        )
+      );
+
+      for (const submissionDoc of relatedSubs.docs) {
+        await updateDoc(submissionDoc.ref, {
+          examSnapshot: {
+            title: exam.title,
+            questions: exam.questions || [],
+          },
+        });
+      }
+
+      await deleteDoc(doc(db, "exams", exam.id));
+
+      setExams((previous) => previous.filter((item) => item.id !== exam.id));
+
+      await loadSubmissions();
+
+      alert("تم حذف الامتحان. تسليمات الطلاب ونتائجهم ما زالت محفوظة.");
+    } catch (err) {
+      console.error("Delete exam error:", err);
+      setError(
+        "تعذر حذف الامتحان. تأكد من صلاحيات القراءة والتعديل والحذف في Firestore."
+      );
     } finally {
       setBusy(false);
     }
@@ -344,6 +429,7 @@ export default function Admin() {
   async function logout() {
     await signOut(auth);
     setSubs([]);
+    setExams([]);
     setError("");
   }
 
@@ -362,7 +448,6 @@ export default function Admin() {
 
         <div className="card" style={{ maxWidth: 500, margin: "30px auto" }}>
           <h1>دخول الإدارة</h1>
-
           <p className="muted">حساب الإدارة المصرح به فقط.</p>
 
           {!user && (
@@ -426,6 +511,54 @@ export default function Admin() {
 
       {error && <p className="error">{error}</p>}
 
+      <section className="card" style={{ marginBottom: 25 }}>
+        <div className="topbar">
+          <div>
+            <h2>إدارة الامتحانات</h2>
+            <p className="muted">الامتحانات المنشورة على الموقع.</p>
+          </div>
+
+          <button className="btn" onClick={loadExams} disabled={busy}>
+            تحديث
+          </button>
+        </div>
+
+        {exams.length === 0 ? (
+          <p className="muted">لا توجد امتحانات منشورة حاليًا.</p>
+        ) : (
+          exams.map((exam) => (
+            <div
+              className="question"
+              key={exam.id}
+              style={{ marginBottom: 12 }}
+            >
+              <div className="topbar">
+                <div>
+                  <b>{exam.title}</b>
+                  <p className="muted">
+                    {exam.grade || "الصف غير محدد"} —{" "}
+                    {exam.questions?.length || 0} سؤال
+                  </p>
+                </div>
+
+                <span className="badge">
+                  {exam.published === false ? "غير منشور" : "منشور"}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                className="btn red"
+                disabled={busy}
+                onClick={() => deleteExam(exam)}
+              >
+                حذف الامتحان
+              </button>
+            </div>
+          ))
+        )}
+      </section>
+
       <div className="card">
         <h2>إنشاء امتحان جديد</h2>
 
@@ -475,7 +608,9 @@ export default function Admin() {
             <label>نوع السؤال</label>
             <select
               value={questionType}
-              onChange={(e) => setQuestionType(e.target.value as "mcq" | "essay")}
+              onChange={(e) =>
+                setQuestionType(e.target.value as "mcq" | "essay")
+              }
             >
               <option value="mcq">اختيار من متعدد</option>
               <option value="essay">سؤال مقالي</option>
@@ -627,7 +762,11 @@ export default function Admin() {
             ))
           )}
 
-          <button className="btn olive" type="submit" disabled={busy || questions.length === 0}>
+          <button
+            className="btn olive"
+            type="submit"
+            disabled={busy || questions.length === 0}
+          >
             {busy ? "جارٍ نشر الامتحان..." : "نشر الامتحان"}
           </button>
         </form>
@@ -637,21 +776,31 @@ export default function Admin() {
         <div className="topbar">
           <h2>تسليمات الطلاب ({subs.length})</h2>
 
-          <button className="btn" onClick={loadSubmissions}>
-            تحديث التسليمات
+          <button className="btn" onClick={refreshAll}>
+            تحديث البيانات
           </button>
         </div>
 
         {subs.length === 0 ? (
           <div className="card center">لا توجد تسليمات حتى الآن.</div>
         ) : (
-          subs.map((submission) => (
-            <SubmissionCard
-              key={submission.id}
-              item={submission}
-              onSave={saveSub}
-            />
-          ))
+          subs.map((submission) => {
+            const liveExam = exams.find(
+              (exam) => exam.id === submission.examId
+            );
+
+            const examQuestions =
+              submission.examSnapshot?.questions || liveExam?.questions || [];
+
+            return (
+              <SubmissionCard
+                key={submission.id}
+                item={submission}
+                examQuestions={examQuestions}
+                onSave={saveSub}
+              />
+            );
+          })
         )}
       </section>
     </main>
@@ -660,9 +809,11 @@ export default function Admin() {
 
 function SubmissionCard({
   item,
+  examQuestions,
   onSave,
 }: {
   item: Submission;
+  examQuestions: ExamQuestion[];
   onSave: (s: Submission, released: boolean) => void;
 }) {
   const [s, setS] = useState(item);
@@ -672,19 +823,28 @@ function SubmissionCard({
   }, [item]);
 
   function changeGrade(index: number, value: number) {
+    const question = examQuestions.find(
+      (q) => q.id === s.answers[index]?.questionId
+    );
+
+    const safeValue = Math.max(
+      0,
+      Math.min(Number.isFinite(value) ? value : 0, question?.points ?? value)
+    );
+
     setS((previous) => {
       const answers = [...previous.answers];
       const oldGrade = Number(answers[index]?.earned || 0);
 
       answers[index] = {
         ...answers[index],
-        earned: value,
+        earned: safeValue,
       };
 
       return {
         ...previous,
         answers,
-        total: Number(previous.total || 0) - oldGrade + value,
+        total: Number(previous.total || 0) - oldGrade + safeValue,
       };
     });
   }
@@ -702,6 +862,17 @@ function SubmissionCard({
           <p className="muted">
             هاتف ولي الأمر: {s.student?.parentPhone || "غير مسجل"}
           </p>
+
+          {s.student?.governorate && (
+            <p className="muted">المحافظة: {s.student.governorate}</p>
+          )}
+
+          {s.student?.studentType && (
+            <p className="muted">
+              نوع الطالب: {s.student.studentType}
+              {s.student.centerName ? ` — ${s.student.centerName}` : ""}
+            </p>
+          )}
         </div>
 
         <span className="badge">
@@ -709,28 +880,117 @@ function SubmissionCard({
         </span>
       </div>
 
-      {s.answers?.map((answer, index) => (
-        <div className="question" key={answer.questionId}>
-          <b>إجابة {index + 1}:</b>{" "}
+      <hr />
 
-          {Array.isArray(answer.answer)
-            ? answer.answer.join(", ")
-            : answer.answer}
+      <h3>إجابات الطالب</h3>
 
-          <div className="field">
-            <label>درجة السؤال</label>
+      {s.answers?.map((answer, index) => {
+        const question = examQuestions.find(
+          (q) => q.id === answer.questionId
+        );
 
-            <input
-              type="number"
-              min="0"
-              value={answer.earned ?? 0}
-              onChange={(e) =>
-                changeGrade(index, Number(e.target.value))
-              }
-            />
+        const isMCQ = question?.type === "mcq";
+        const selectedIndexes = Array.isArray(answer.answer)
+          ? answer.answer
+          : [];
+
+        const correctIndexes = question?.correctAnswers || [];
+
+        const isCorrect =
+          isMCQ &&
+          selectedIndexes.length === correctIndexes.length &&
+          correctIndexes.every((correct) =>
+            selectedIndexes.includes(correct)
+          );
+
+        return (
+          <div className="question" key={answer.questionId}>
+            <b>
+              السؤال {index + 1}
+              {question ? `: ${question.text}` : ""}
+            </b>
+
+            {isMCQ && question ? (
+              <div style={{ marginTop: 12 }}>
+                <p>
+                  <b>اختيار الطالب:</b>
+                </p>
+
+                {selectedIndexes.length === 0 ? (
+                  <p className="muted">لم يختر الطالب إجابة.</p>
+                ) : (
+                  selectedIndexes.map((selectedIndex) => (
+                    <p key={selectedIndex}>
+                      <span
+                        style={{
+                          color: isCorrect ? "green" : "crimson",
+                          fontWeight: "bold",
+                        }}
+                      >
+                        {isCorrect ? "✓ " : "✗ "}
+                      </span>
+                      {question.options?.[selectedIndex] ??
+                        `اختيار رقم ${selectedIndex + 1}`}
+                    </p>
+                  ))
+                )}
+
+                <p style={{ marginTop: 12 }}>
+                  <b>الإجابة الصحيحة:</b>
+                </p>
+
+                {correctIndexes.map((correctIndex) => (
+                  <p key={correctIndex}>
+                    ✓{" "}
+                    {question.options?.[correctIndex] ??
+                      `اختيار رقم ${correctIndex + 1}`}
+                  </p>
+                ))}
+
+                <p
+                  style={{
+                    fontWeight: "bold",
+                    color: isCorrect ? "green" : "crimson",
+                  }}
+                >
+                  {isCorrect ? "إجابة صحيحة" : "إجابة غير صحيحة"}
+                </p>
+              </div>
+            ) : question?.type === "essay" ? (
+              <div style={{ marginTop: 10 }}>
+                <b>إجابة الطالب:</b>
+                <p style={{ whiteSpace: "pre-wrap" }}>
+                  {String(answer.answer || "لم يكتب الطالب إجابة.")}
+                </p>
+              </div>
+            ) : (
+              <p className="muted">
+                {Array.isArray(answer.answer)
+                  ? answer.answer.join(", ")
+                  : answer.answer}
+                {" — تفاصيل السؤال غير متاحة لهذا التسليم القديم."}
+              </p>
+            )}
+
+            <div className="field" style={{ marginTop: 12 }}>
+              <label>
+                درجة السؤال
+                {question ? ` (من ${question.points})` : ""}
+              </label>
+
+              <input
+                type="number"
+                min="0"
+                max={question?.points}
+                value={answer.earned ?? 0}
+                onChange={(e) =>
+                  changeGrade(index, Number(e.target.value))
+                }
+              />
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
 
       <p>
         المجموع: <b>{s.total}</b>
@@ -763,3 +1023,4 @@ function SubmissionCard({
     </div>
   );
 }
+
