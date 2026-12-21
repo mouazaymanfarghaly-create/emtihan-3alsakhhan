@@ -23,51 +23,82 @@ export default function Home() {
 
   useEffect(() => {
     getDocs(
-      query(collection(db, "exams"), where("published", "==", true))
+      query(
+        collection(db, "exams"),
+        where("published", "==", true)
+      )
     )
-      .then((snap) =>
+      .then((snap) => {
         setExams(
           snap.docs.map(
-            (d) => ({ id: d.id, ...d.data() } as ExamCard)
+            (d) => ({
+              ...d.data(),
+              id: d.id,
+            } as ExamCard)
           )
-        )
+        );
+      })
+      .catch((err) =>
+        console.error("Could not load exams", err)
       )
-      .catch((err) => console.error("Could not load exams", err))
       .finally(() => setLoading(false));
   }, []);
 
   return (
     <main className="home" dir="rtl">
+
+      {/* Header */}
+
       <header className="main-header" dir="ltr">
+
         <Link href="/" className="brand" dir="rtl">
-          <span className="atom">⚛</span>
+          <img
+            src="/logo.png"
+            className="brand-logo"
+            alt="Logo"
+          />
+
           <span className="brand-divider" />
+
           <strong>امتحان ع السخان 🔥</strong>
         </Link>
 
         <nav className="main-nav" dir="rtl">
+
           <Link href="/" className="active">
-            <span>⌂</span> الرئيسية
+            ⌂ الرئيسية
           </Link>
+
           <Link href="/results">
-            <span>▥</span> شوف درجتك
+            ▤ شوف درجتك
           </Link>
+
           <Link href="/leaderboard">
-            <span>🏆</span> أوائل الطلبة
+            🏆 أوائل الطلبة
           </Link>
+
           <a href="#support">
-            <span>♧</span> الدعم
+            🎧 الدعم
           </a>
+
         </nav>
 
-        <Link href="/admin" className="teacher-account" dir="rtl">
-          <span className="account-icon">♟</span>
-          <strong>مستر عمرو البارودي</strong>
+        <Link
+          href="/admin"
+          className="teacher-account"
+          dir="rtl"
+        >
+          👤 مستر عمرو البارودي
         </Link>
+
       </header>
 
+      {/* Hero Section */}
+
       <section className="hero">
+
         <div className="hero-copy">
+
           <div className="hero-title-row">
             <span className="fire">🔥</span>
             <h1>امتحان ع السخان</h1>
@@ -82,227 +113,206 @@ export default function Home() {
           </p>
 
           <div className="hero-bottom">
-            <span>🎓</span>
-            مذاكرة بذكاء ونجاح بإذن الله
+            🎓 مذاكرة بذكاء ونجاح بإذن الله
           </div>
+
         </div>
 
         <div className="hero-photo">
-          <div className="formula">E = mc²</div>
-          <div className="atom-decoration">⚛</div>
           <img
-            src="/teacher.png"
+            src="/teacher.webp"
             alt="مستر عمرو البارودي"
           />
         </div>
+
       </section>
 
+      {/* Quick Navigation */}
+
       <section className="quick-cards">
-        <Link href="/leaderboard" className="quick-card">
-          <span className="quick-icon trophy">🏆</span>
-          <strong>أوائل الطلبة</strong>
-          <p>تعرف على قائمة الأوائل</p>
+
+        <Link href="#exams" className="quick-card">
+          <span className="quick-icon">📝</span>
+          <strong>الامتحانات المتاحة</strong>
+          <p>ابدأ الامتحان الآن</p>
           <span className="card-arrow">←</span>
         </Link>
 
         <Link href="/results" className="quick-card">
-          <span className="quick-icon clipboard">▤</span>
+          <span className="quick-icon">📋</span>
           <strong>شوف درجتك</strong>
           <p>اعرف نتيجتك بسهولة</p>
           <span className="card-arrow">←</span>
         </Link>
 
-        <a href="#exams" className="quick-card">
-          <span className="quick-icon pencil">📝</span>
-          <strong>الامتحانات المتاحة</strong>
-          <p>ابدأ الامتحان الآن</p>
+        <Link href="/leaderboard" className="quick-card">
+          <span className="quick-icon">🏆</span>
+          <strong>أوائل الطلبة</strong>
+          <p>تعرف على قائمة الأوائل</p>
           <span className="card-arrow">←</span>
-        </a>
+        </Link>
+
       </section>
 
+      {/* Administration Preview */}
+
       <section className="dashboard-preview">
+
         <aside className="dashboard-sidebar">
+
           <div className="sidebar-logo">⚛</div>
+
           <Link href="/admin" className="sidebar-item selected">
-            <span>⌂</span> لوحة التحكم
+            ⌂ لوحة التحكم
           </Link>
+
           <Link href="/admin" className="sidebar-item">
-            <span>▤</span> إدارة الامتحانات
+            ▤ إدارة الامتحانات
           </Link>
+
           <Link href="/admin" className="sidebar-item">
-            <span>♟</span> إدارة الطلاب
+            👥 إدارة الطلاب
           </Link>
+
           <Link href="/leaderboard" className="sidebar-item">
-            <span>🏆</span> الأوائل
+            🏆 أوائل الطلبة
           </Link>
+
           <Link href="/admin" className="sidebar-item">
-            <span>⚙</span> الإعدادات
+            ⚙ الإعدادات
           </Link>
+
         </aside>
 
-        <div className="dashboard-content" dir="rtl">
+        <div className="dashboard-content">
+
           <div className="dashboard-heading">
-            <h2>▥ لوحة الإدارة</h2>
+            <h2>لوحة الإدارة</h2>
+
             <Link href="/admin" className="dashboard-avatar">
               👨🏻‍🏫
             </Link>
           </div>
 
           <div className="stats-grid">
-            <div className="stat-box blue-stat">
-              <div>
-                <strong>الامتحانات المنشورة</strong>
-                <b>{loading ? "..." : exams.length}</b>
-              </div>
-              <span>▤</span>
+
+            <div className="stat-box stat-one">
+              <strong>الامتحانات المنشورة</strong>
+              <b>{loading ? "..." : exams.length}</b>
             </div>
 
-            <div className="stat-box green-stat">
-              <div>
-                <strong>الامتحانات المتاحة</strong>
-                <b>{loading ? "..." : exams.length}</b>
-              </div>
-              <span>✓</span>
+            <div className="stat-box stat-two">
+              <strong>الامتحانات المتاحة</strong>
+              <b>{loading ? "..." : exams.length}</b>
             </div>
 
-            <div className="stat-box gold-stat">
-              <div>
-                <strong>أوائل الطلبة</strong>
-                <b>عرض القائمة</b>
-              </div>
-              <span>🏆</span>
-            </div>
+            <Link
+              href="/leaderboard"
+              className="stat-box stat-three"
+            >
+              <strong>أوائل الطلبة</strong>
+              <b>🏆 عرض القائمة</b>
+            </Link>
+
           </div>
 
-          <div className="dashboard-lower">
-            <div className="chart-panel">
-              <div className="panel-heading">
-                <strong>إحصائيات المنصة</strong>
-                <span>نظرة عامة</span>
-              </div>
+          <div className="latest-panel">
 
-              <div className="chart-area">
-                <div className="chart-labels">
-                  <span>100</span>
-                  <span>75</span>
-                  <span>50</span>
-                  <span>25</span>
-                </div>
-                <svg
-                  viewBox="0 0 600 150"
-                  preserveAspectRatio="none"
-                  className="chart"
-                  aria-label="رسم توضيحي"
+            <div className="panel-heading">
+              <strong>آخر الامتحانات</strong>
+              <a href="#exams">عرض الكل</a>
+            </div>
+
+            {loading ? (
+              <p>جارٍ تحميل الامتحانات...</p>
+            ) : exams.length > 0 ? (
+              exams.slice(0, 3).map((exam) => (
+                <Link
+                  key={exam.id}
+                  href={`/exam/${exam.id}`}
+                  className="latest-exam"
                 >
-                  <defs>
-                    <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#218b75" stopOpacity=".22" />
-                      <stop offset="100%" stopColor="#218b75" stopOpacity="0" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M0 125 L65 112 L130 83 L195 105 L260 72 L325 75 L390 48 L455 70 L520 28 L600 28 L600 150 L0 150 Z"
-                    fill="url(#chartFill)"
-                  />
-                  <path
-                    d="M0 125 L65 112 L130 83 L195 105 L260 72 L325 75 L390 48 L455 70 L520 28 L600 28"
-                    fill="none"
-                    stroke="#218b75"
-                    strokeWidth="3"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                  {[0, 65, 130, 195, 260, 325, 390, 455, 520, 600].map(
-                    (x, i) => {
-                      const y = [125, 112, 83, 105, 72, 75, 48, 70, 28, 28][i];
-                      return (
-                        <circle
-                          key={x}
-                          cx={x}
-                          cy={y}
-                          r="4"
-                          fill="#218b75"
-                        />
-                      );
-                    }
-                  )}
-                </svg>
-              </div>
-              <div className="chart-caption">
-                <span>متابعة نشاط المنصة</span>
-                <span>رسم توضيحي</span>
-              </div>
-            </div>
+                  <span>📄</span>
 
-            <div className="latest-panel">
-              <div className="panel-heading">
-                <strong>آخر الامتحانات</strong>
-                <Link href="#exams">عرض الكل</Link>
-              </div>
+                  <div>
+                    <strong>{exam.title}</strong>
+                    <small>{exam.grade}</small>
+                  </div>
 
-              {loading ? (
-                <p className="latest-empty">جارٍ تحميل الامتحانات...</p>
-              ) : exams.length > 0 ? (
-                <div className="latest-list">
-                  {exams.slice(0, 3).map((exam) => (
-                    <Link
-                      href={`/exam/${exam.id}`}
-                      className="latest-exam"
-                      key={exam.id}
-                    >
-                      <span className="latest-file">▤</span>
-                      <span className="latest-info">
-                        <strong>{exam.title}</strong>
-                        <small>{exam.grade}</small>
-                      </span>
-                      <span className="published">منشور</span>
-                    </Link>
-                  ))}
-                </div>
-              ) : (
-                <p className="latest-empty">
-                  لا توجد امتحانات منشورة حاليًا
-                </p>
-              )}
-            </div>
+                  <span className="published">
+                    منشور
+                  </span>
+                </Link>
+              ))
+            ) : (
+              <p>لا توجد امتحانات منشورة حاليًا</p>
+            )}
+
           </div>
 
           <div className="dashboard-footer">
-            <span>منصة امتحان ع السخان</span>
-            <Link href="/admin">الدخول إلى لوحة الإدارة ←</Link>
+            <Link href="/admin">
+              الدخول إلى لوحة الإدارة ←
+            </Link>
           </div>
+
         </div>
+
       </section>
 
+      {/* Available Exams */}
+
       <section className="exams-section" id="exams">
+
         <div className="section-title">
           <span>ابدأ التحدي</span>
           <h2>الامتحانات المتاحة</h2>
-          <p>اختار امتحانك وابدأ قياس مستواك مع مستر عمرو البارودي</p>
+          <p>
+            اختار امتحانك وابدأ قياس مستواك مع مستر عمرو البارودي
+          </p>
         </div>
 
         {loading ? (
-          <div className="empty-state">جارٍ تحميل الامتحانات...</div>
+          <div className="empty-state">
+            جارٍ تحميل الامتحانات...
+          </div>
         ) : exams.length > 0 ? (
           <div className="exam-grid">
+
             {exams.map((exam, index) => (
+
               <article className="exam-card" key={exam.id}>
+
                 <div className="exam-card-top">
                   <span className="exam-number">
                     {String(index + 1).padStart(2, "0")}
                   </span>
-                  <span className="exam-grade">{exam.grade}</span>
+
+                  <span className="exam-grade">
+                    {exam.grade}
+                  </span>
                 </div>
+
                 <div className="exam-symbol">⚡</div>
+
                 <h3>{exam.title}</h3>
+
                 <p>
                   {exam.description ||
                     "اختبر معلوماتك وراجع مستواك في الفيزياء."}
                 </p>
-                <Link href={`/exam/${exam.id}`} className="exam-button">
+
+                <Link
+                  href={`/exam/${exam.id}`}
+                  className="exam-button"
+                >
                   دخول الامتحان ←
                 </Link>
+
               </article>
+
             ))}
+
           </div>
         ) : (
           <div className="empty-state">
@@ -311,18 +321,31 @@ export default function Home() {
             <p>تابع الصفحة، وسيتم إضافة الامتحانات هنا.</p>
           </div>
         )}
+
       </section>
 
+      {/* Support */}
+
       <section className="support-section" id="support">
+
         <div>
           <h2>محتاج مساعدة؟</h2>
           <p>فريق الدعم موجود لمساعدتك</p>
         </div>
+
         <div className="support-numbers" dir="ltr">
-          <a href="tel:01097260638">01097260638</a>
-          <a href="tel:01153010662">01153010662</a>
+          <a href="tel:01097260638">
+            01097260638
+          </a>
+
+          <a href="tel:01153010662">
+            01153010662
+          </a>
         </div>
+
       </section>
+
+      {/* Footer */}
 
       <footer className="footer">
         <strong>امتحان ع السخان 🔥</strong>
@@ -331,62 +354,71 @@ export default function Home() {
       </footer>
 
       <style jsx>{`
+
         .home {
-          --deep: #032f22;
-          --green: #075438;
-          --green2: #176b43;
-          --pale: #e8f0e8;
-          --gold: #d8b84f;
-          --ink: #102f23;
-          --muted: #68776e;
+          --deep: #390014;
+          --burgundy: #490018;
+          --red: #a20d3d;
+          --pink: #f7e8eb;
+          --gold: #e5ac50;
+          --ink: #380b1b;
+          --muted: #785b65;
+
           min-height: 100vh;
-          background: #f7f8f5;
+          background: #fff8f9;
           color: var(--ink);
           overflow: hidden;
           font-family: inherit;
         }
 
         .main-header {
-          width: calc(100% - 48px);
+          width: calc(100% - 24px);
           max-width: 1500px;
-          min-height: 88px;
-          margin: 7px auto 0;
-          padding: 10px 28px;
+          min-height: 78px;
+          margin: 6px auto 0;
+          padding: 10px 22px;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 22px;
+          gap: 16px;
           color: white;
-          background: linear-gradient(105deg, #032d20, #06452d);
-          border: 1px solid #49745a;
-          border-radius: 60px;
-          box-shadow: 0 5px 18px #123b2518;
+          background: linear-gradient(
+            110deg,
+            #31000e,
+            #59001e,
+            #31000e
+          );
+          border: 1px solid #791332;
+          border-radius: 35px;
+          box-shadow: 0 5px 18px #49001825;
+          box-sizing: border-box;
         }
 
         .brand {
           display: flex;
           align-items: center;
-          gap: 15px;
+          gap: 12px;
           color: white;
           text-decoration: none;
           white-space: nowrap;
         }
 
-        .atom {
-          color: #e4d67b;
-          font-size: 43px;
-          line-height: 1;
+        .brand-logo {
+          width: 65px;
+          height: 52px;
+          object-fit: contain;
+          opacity: 0.8;
         }
 
         .brand-divider {
-          height: 40px;
-          width: 2px;
-          background: #d9e2d2;
-          opacity: .8;
+          width: 1px;
+          height: 38px;
+          background: #e5ac50;
+          opacity: 0.7;
         }
 
         .brand strong {
-          font-size: 24px;
+          font-size: 22px;
           font-weight: 900;
         }
 
@@ -394,57 +426,46 @@ export default function Home() {
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 8px;
+          gap: 5px;
         }
 
         .main-nav a {
-          display: flex;
-          align-items: center;
-          gap: 9px;
-          padding: 13px 17px;
-          border-radius: 30px;
-          color: #f3f4e9;
+          padding: 12px 15px;
+          color: white;
+          text-decoration: none;
+          font-size: 15px;
+          font-weight: 800;
+          border-radius: 25px;
+          transition: 0.2s;
+        }
+
+        .main-nav a:hover,
+        .main-nav a.active {
+          background: #a20d3d;
+        }
+
+        .teacher-account {
+          color: white;
           text-decoration: none;
           font-size: 15px;
           font-weight: 800;
           white-space: nowrap;
         }
 
-        .main-nav a span {
-          font-size: 22px;
-        }
-
-        .main-nav a.active {
-          background: #397b43;
-          color: #fff8cf;
-          box-shadow: inset 0 0 0 1px #a9c28b55;
-        }
-
-        .teacher-account {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          color: white;
-          text-decoration: none;
-          font-size: 17px;
-          white-space: nowrap;
-        }
-
-        .account-icon {
-          font-size: 25px;
-        }
-
         .hero {
           max-width: 1500px;
-          width: calc(100% - 48px);
-          height: 360px;
+          width: calc(100% - 24px);
+          min-height: 360px;
           margin: 0 auto;
           display: grid;
-          grid-template-columns: 1fr 0.92fr;
-          background: #fbfcf9;
+          grid-template-columns: 1fr 0.9fr;
+          background: linear-gradient(
+            135deg,
+            #fffafb,
+            #f4dce3
+          );
           overflow: hidden;
-          position: relative;
-          box-shadow: 0 8px 24px #1d3d2910;
+          border-radius: 0 0 22px 22px;
         }
 
         .hero-copy {
@@ -453,139 +474,83 @@ export default function Home() {
           justify-content: center;
           align-items: center;
           text-align: center;
-          padding: 30px 25px 25px 40px;
-          position: relative;
-          z-index: 2;
+          padding: 30px 20px;
         }
 
         .hero-title-row {
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 13px;
+          gap: 12px;
         }
 
         .hero-title-row h1 {
           margin: 0;
-          color: #082e20;
-          font-size: clamp(38px, 4.5vw, 66px);
-          font-weight: 1000;
-          line-height: 1.3;
+          color: var(--burgundy);
+          font-size: clamp(34px, 4.5vw, 65px);
+          font-weight: 900;
+          line-height: 1.4;
         }
 
         .fire {
-          font-size: 57px;
+          font-size: 50px;
         }
 
         .teacher-name {
           margin-top: 12px;
-          padding: 7px 38px;
-          min-width: 62%;
-          color: #f2d66c;
-          background: #06412c;
-          border: 2px solid #d8b84f;
+          padding: 8px 35px;
+          color: #ffd28a;
+          background: var(--burgundy);
+          border: 1px solid var(--gold);
           border-radius: 40px;
-          font-size: clamp(21px, 2.4vw, 34px);
+          font-size: clamp(20px, 2.4vw, 32px);
           font-weight: 900;
         }
 
         .hero-motto {
-          color: #123c2b;
-          font-size: clamp(20px, 2.2vw, 29px);
+          color: var(--ink);
+          font-size: clamp(19px, 2.2vw, 28px);
           font-weight: 900;
           margin: 16px 0 12px;
         }
 
         .hero-bottom {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 10px;
-          padding: 7px 30px;
-          color: #143b29;
-          background: #e4eadc;
-          border-radius: 50%;
-          font-size: 19px;
+          padding: 9px 24px;
+          color: var(--burgundy);
+          background: #efd0da;
+          border-radius: 30px;
+          font-size: 17px;
           font-weight: 800;
-        }
-
-        .hero-bottom span {
-          font-size: 25px;
         }
 
         .hero-photo {
           position: relative;
+          min-height: 360px;
           overflow: hidden;
-          background: linear-gradient(135deg, #06442f, #0c6847);
-          clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 18% 0);
-        }
-
-        .hero-photo::before,
-        .hero-photo::after {
-          content: "";
-          position: absolute;
-          z-index: 1;
-          pointer-events: none;
-          border: 2px solid #c8d9c24a;
-          transform: rotate(35deg);
-        }
-
-        .hero-photo::before {
-          width: 450px;
-          height: 450px;
-          left: -190px;
-          top: -160px;
-        }
-
-        .hero-photo::after {
-          width: 330px;
-          height: 330px;
-          left: -130px;
-          bottom: -220px;
+          background: var(--deep);
         }
 
         .hero-photo img {
           position: absolute;
-          height: 100%;
-          width: 100%;
           inset: 0;
+          width: 100%;
+          height: 100%;
           object-fit: cover;
-          object-position: center 24%;
-          z-index: 0;
-        }
-
-        .formula {
-          position: absolute;
-          top: 90px;
-          left: 35px;
-          z-index: 2;
-          color: #e2eddf9c;
-          font-size: 37px;
-          font-style: italic;
-          transform: rotate(-8deg);
-        }
-
-        .atom-decoration {
-          position: absolute;
-          top: 45px;
-          right: 40px;
-          color: #dcebdc70;
-          font-size: 75px;
-          z-index: 2;
+          object-position: center 25%;
         }
 
         .quick-cards {
-          width: calc(100% - 100px);
+          width: calc(100% - 70px);
           max-width: 1400px;
           margin: 20px auto 0;
           display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 22px;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 20px;
         }
 
         .quick-card {
-          min-height: 205px;
-          padding: 14px 20px 12px;
+          min-height: 185px;
+          padding: 18px;
           display: flex;
           flex-direction: column;
           align-items: center;
@@ -593,17 +558,20 @@ export default function Home() {
           position: relative;
           overflow: hidden;
           color: var(--ink);
-          background: linear-gradient(145deg, #fff, #f1f3ef);
-          border: 1px solid #d6dcd5;
-          border-radius: 25px;
-          box-shadow: 0 5px 12px #172d201a;
+          background: linear-gradient(
+            145deg,
+            #ffffff,
+            #f8e8ed
+          );
+          border: 1px solid #e6cbd4;
+          border-radius: 22px;
+          box-shadow: 0 5px 15px #49001815;
           text-decoration: none;
-          transition: transform .2s, box-shadow .2s;
+          transition: transform 0.2s;
         }
 
         .quick-card:hover {
           transform: translateY(-4px);
-          box-shadow: 0 10px 20px #172d2020;
         }
 
         .quick-card::after {
@@ -611,31 +579,14 @@ export default function Home() {
           position: absolute;
           width: 100px;
           height: 100px;
-          left: -34px;
-          bottom: -58px;
-          background: #2d8650;
+          left: -40px;
+          bottom: -65px;
+          background: var(--red);
           transform: rotate(45deg);
-          opacity: .75;
         }
 
         .quick-icon {
-          font-size: 54px;
-          line-height: 1.2;
-          margin-bottom: 5px;
-        }
-
-        .trophy {
-          filter: drop-shadow(0 3px 2px #c49a3540);
-        }
-
-        .clipboard {
-          color: #07583b;
-          font-size: 62px;
-          font-weight: 900;
-        }
-
-        .pencil {
-          font-size: 55px;
+          font-size: 48px;
         }
 
         .quick-card strong {
@@ -644,452 +595,314 @@ export default function Home() {
         }
 
         .quick-card p {
-          margin: 3px 0 8px;
-          color: #334b3d;
-          font-size: 16px;
+          margin: 5px 0 10px;
+          color: var(--muted);
+          font-size: 15px;
         }
 
         .card-arrow {
           display: grid;
           place-items: center;
-          width: 58px;
-          height: 36px;
+          width: 48px;
+          height: 30px;
           color: white;
-          background: #06452e;
-          border-radius: 30px;
-          font-size: 23px;
-          line-height: 1;
+          background: var(--burgundy);
+          border-radius: 20px;
         }
 
         .dashboard-preview {
-          width: calc(100% - 100px);
+          width: calc(100% - 70px);
           max-width: 1400px;
-          min-height: 390px;
           margin: 22px auto 0;
           display: flex;
           direction: ltr;
           overflow: hidden;
           background: white;
-          border: 2px solid #d8e0da;
-          border-radius: 25px;
-          box-shadow: 0 7px 18px #193b281a;
+          border: 1px solid #e8cbd5;
+          border-radius: 22px;
+          box-shadow: 0 6px 18px #49001812;
         }
 
         .dashboard-sidebar {
-          width: 230px;
-          flex: 0 0 230px;
-          padding: 13px 10px;
+          width: 210px;
+          flex-shrink: 0;
+          padding: 12px;
           display: flex;
           flex-direction: column;
-          gap: 4px;
-          color: white;
-          background: linear-gradient(180deg, #06432d, #032b20);
+          gap: 5px;
           direction: rtl;
+          color: white;
+          background: linear-gradient(
+            180deg,
+            #490018,
+            #29000d
+          );
         }
 
         .sidebar-logo {
-          display: grid;
-          place-items: center;
-          height: 62px;
-          margin-bottom: 7px;
-          color: #e6d97b;
-          font-size: 43px;
+          text-align: center;
+          color: var(--gold);
+          font-size: 45px;
         }
 
         .sidebar-item {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          min-height: 41px;
-          padding: 8px 13px;
-          border-radius: 10px;
-          color: #f2f5ed;
+          padding: 11px;
+          color: white;
           text-decoration: none;
+          border-radius: 10px;
           font-size: 14px;
           font-weight: 800;
         }
 
-        .sidebar-item span {
-          font-size: 19px;
-        }
-
+        .sidebar-item:hover,
         .sidebar-item.selected {
-          background: #347943;
-          color: white;
+          background: var(--red);
         }
 
         .dashboard-content {
-          min-width: 0;
           flex: 1;
+          min-width: 0;
           direction: rtl;
-          background: #fbfcff;
+          background: #fff8fa;
         }
 
         .dashboard-heading {
-          height: 56px;
-          padding: 0 23px;
+          padding: 12px 20px;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          border-bottom: 1px solid #e2e5eb;
-          background: #f8f9fc;
+          background: #f5e2e8;
+          border-bottom: 1px solid #e6cbd4;
         }
 
         .dashboard-heading h2 {
           margin: 0;
-          color: #102e47;
           font-size: 21px;
-          font-weight: 900;
         }
 
         .dashboard-avatar {
-          display: grid;
-          place-items: center;
-          width: 38px;
-          height: 38px;
-          border-radius: 50%;
-          background: #e8edf0;
-          font-size: 23px;
           text-decoration: none;
+          font-size: 25px;
         }
 
         .stats-grid {
           display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 13px;
-          padding: 12px 20px;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 12px;
+          padding: 15px;
         }
 
         .stat-box {
-          min-height: 78px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 10px;
-          padding: 10px 15px;
-          border-radius: 11px;
-          border: 1px solid #e1e6ed;
-        }
-
-        .stat-box div {
+          min-height: 75px;
+          padding: 12px;
           display: flex;
           flex-direction: column;
-          gap: 4px;
+          justify-content: center;
+          gap: 5px;
+          border-radius: 12px;
+          text-decoration: none;
+        }
+
+        .stat-one {
+          background: #f2d3df;
+          color: #740c32;
+        }
+
+        .stat-two {
+          background: #f9e9d1;
+          color: #80521b;
+        }
+
+        .stat-three {
+          background: #f4dce0;
+          color: #7d1833;
         }
 
         .stat-box strong {
-          font-size: 13px;
-        }
-
-        .stat-box b {
-          font-size: 24px;
-          line-height: 1.1;
-        }
-
-        .stat-box > span {
-          font-size: 31px;
-        }
-
-        .blue-stat {
-          background: #e8f0fc;
-          color: #204c7b;
-        }
-
-        .green-stat {
-          background: #e5f3e9;
-          color: #17634b;
-        }
-
-        .gold-stat {
-          background: #fff0d8;
-          color: #8a551b;
-        }
-
-        .dashboard-lower {
-          display: grid;
-          grid-template-columns: 1.15fr 1fr;
-          gap: 17px;
-          padding: 0 20px 17px;
-        }
-
-        .chart-panel,
-        .latest-panel {
-          min-width: 0;
-          min-height: 205px;
-          background: white;
-          border: 1px solid #e2e6eb;
-          border-radius: 11px;
-          overflow: hidden;
-        }
-
-        .panel-heading {
-          min-height: 43px;
-          padding: 10px 15px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          border-bottom: 1px solid #e6e9ee;
-          color: #18344b;
           font-size: 14px;
         }
 
-        .panel-heading a,
-        .panel-heading span {
-          color: #738078;
-          font-size: 11px;
-          text-decoration: none;
-        }
-
-        .chart-area {
-          height: 135px;
-          margin: 10px 13px 0;
-          display: flex;
-          gap: 8px;
-          background: repeating-linear-gradient(
-            to bottom,
-            transparent 0,
-            transparent 32px,
-            #edf0f1 33px
-          );
-        }
-
-        .chart-labels {
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          color: #8b9690;
-          font-size: 9px;
-          padding: 0 0 4px;
-        }
-
-        .chart {
-          width: 100%;
-          height: 100%;
-          overflow: visible;
-        }
-
-        .chart-caption {
-          padding: 4px 15px 8px;
-          display: flex;
-          justify-content: space-between;
-          color: #829087;
-          font-size: 10px;
-        }
-
-        .latest-list {
-          padding: 5px 12px;
-        }
-
-        .latest-exam {
-          min-height: 51px;
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          border-bottom: 1px solid #edf0f2;
-          color: #203a4b;
-          text-decoration: none;
-        }
-
-        .latest-file {
-          display: grid;
-          place-items: center;
-          width: 34px;
-          height: 34px;
-          border-radius: 8px;
-          background: #eaf1fc;
-          color: #3471b2;
+        .stat-box b {
           font-size: 22px;
         }
 
-        .latest-info {
+        .latest-panel {
+          margin: 0 15px 15px;
+          padding: 15px;
+          background: white;
+          border: 1px solid #ead5dc;
+          border-radius: 14px;
+        }
+
+        .panel-heading {
           display: flex;
-          flex-direction: column;
-          gap: 3px;
-          min-width: 0;
-          flex: 1;
+          align-items: center;
+          justify-content: space-between;
+          padding-bottom: 10px;
+          border-bottom: 1px solid #ead5dc;
         }
 
-        .latest-info strong {
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-          font-size: 12px;
-        }
-
-        .latest-info small {
-          color: #7b8981;
-          font-size: 10px;
-        }
-
-        .published {
-          padding: 5px 9px;
-          color: #317448;
-          background: #e6f3e8;
-          border-radius: 15px;
-          font-size: 10px;
+        .panel-heading a,
+        .dashboard-footer a {
+          color: var(--red);
+          text-decoration: none;
           font-weight: 800;
         }
 
-        .latest-empty {
-          padding: 25px 12px;
-          text-align: center;
-          color: #89938d;
+        .latest-exam {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 12px 0;
+          color: var(--ink);
+          text-decoration: none;
+          border-bottom: 1px solid #f1e3e8;
+        }
+
+        .latest-exam div {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+        }
+
+        .latest-exam small {
+          color: var(--muted);
+        }
+
+        .published {
+          padding: 5px 10px;
+          color: #6f1233;
+          background: #f5dce5;
+          border-radius: 20px;
           font-size: 12px;
         }
 
         .dashboard-footer {
-          padding: 8px 20px 13px;
-          display: flex;
-          justify-content: space-between;
-          color: #859088;
-          font-size: 11px;
-        }
-
-        .dashboard-footer a {
-          color: #176340;
-          font-weight: 800;
-          text-decoration: none;
+          padding: 10px 20px 15px;
+          font-size: 13px;
         }
 
         .exams-section {
-          width: calc(100% - 100px);
+          width: calc(100% - 70px);
           max-width: 1400px;
-          margin: 55px auto 0;
+          margin: 45px auto 0;
         }
 
         .section-title {
-          margin-bottom: 22px;
           text-align: center;
+          margin-bottom: 22px;
         }
 
-        .section-title > span {
-          color: #8b8b4d;
-          font-size: 13px;
+        .section-title span {
+          color: #a4772d;
           font-weight: 900;
         }
 
         .section-title h2 {
+          color: var(--burgundy);
+          font-size: 32px;
           margin: 5px 0;
-          color: #073b29;
-          font-size: 30px;
-          font-weight: 900;
         }
 
         .section-title p {
-          margin: 0;
           color: var(--muted);
-          font-size: 14px;
         }
 
         .exam-grid {
           display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
+          grid-template-columns: repeat(3, 1fr);
           gap: 18px;
         }
 
         .exam-card {
           padding: 22px;
           background: white;
-          border: 1px solid #e2e9e1;
+          border: 1px solid #ead2da;
           border-radius: 18px;
-          box-shadow: 0 5px 15px #153d300b;
+          box-shadow: 0 5px 15px #4900180b;
         }
 
         .exam-card-top {
           display: flex;
-          align-items: center;
           justify-content: space-between;
+          align-items: center;
         }
 
         .exam-number {
-          color: #b4c2b6;
+          color: #c6a3af;
           font-size: 22px;
           font-weight: 900;
         }
 
         .exam-grade {
           padding: 6px 12px;
+          background: #f6e2e9;
+          color: var(--burgundy);
           border-radius: 20px;
-          background: #e9f2e9;
-          color: #17603e;
           font-size: 12px;
           font-weight: 800;
         }
 
         .exam-symbol {
-          width: 48px;
-          height: 48px;
-          margin-top: 17px;
-          display: grid;
-          place-items: center;
-          border-radius: 13px;
-          background: #f3f0dd;
-          color: #987b2d;
-          font-size: 25px;
+          margin-top: 15px;
+          font-size: 30px;
         }
 
         .exam-card h3 {
-          margin: 14px 0 7px;
-          color: #073b29;
-          font-size: 19px;
+          color: var(--burgundy);
+          font-size: 20px;
         }
 
         .exam-card p {
-          min-height: 42px;
-          margin: 0 0 16px;
-          color: #6e7c73;
-          font-size: 13px;
+          color: var(--muted);
           line-height: 1.8;
         }
 
         .exam-button {
           display: block;
-          padding: 11px 14px;
-          border-radius: 10px;
-          background: #075438;
+          padding: 12px;
           color: white;
+          background: var(--burgundy);
+          border-radius: 10px;
           text-align: center;
           text-decoration: none;
-          font-size: 13px;
           font-weight: 800;
+        }
+
+        .exam-button:hover {
+          background: var(--red);
         }
 
         .empty-state {
           padding: 35px 20px;
           text-align: center;
-          border: 1px dashed #ccd9cd;
-          border-radius: 16px;
           background: white;
-          color: #738078;
-        }
-
-        .empty-state h3 {
-          color: #123d2c;
+          border: 1px dashed #d8aebb;
+          border-radius: 16px;
+          color: var(--muted);
         }
 
         .support-section {
-          width: calc(100% - 100px);
+          width: calc(100% - 70px);
           max-width: 1400px;
-          margin: 45px auto 0;
-          padding: 24px 30px;
+          margin: 40px auto 0;
+          padding: 24px;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 20px;
+          gap: 15px;
           color: white;
-          background: #063b29;
+          background: var(--burgundy);
           border-radius: 18px;
+          box-sizing: border-box;
         }
 
         .support-section h2 {
           margin: 0;
-          font-size: 20px;
         }
 
         .support-section p {
-          margin: 5px 0 0;
-          color: #d0e0d3;
-          font-size: 13px;
+          color: #f0cbd7;
         }
 
         .support-numbers {
@@ -1100,11 +913,10 @@ export default function Home() {
 
         .support-numbers a {
           padding: 10px 14px;
-          border: 1px solid #ffffff50;
-          border-radius: 10px;
           color: white;
+          border: 1px solid #ffffff60;
+          border-radius: 10px;
           text-decoration: none;
-          font-size: 13px;
           font-weight: 800;
         }
 
@@ -1114,75 +926,48 @@ export default function Home() {
         }
 
         .footer strong {
-          color: #073b29;
-          font-size: 19px;
+          color: var(--burgundy);
+          font-size: 20px;
         }
 
-        .footer p {
-          margin: 7px 0 3px;
-          color: #596c60;
-          font-size: 13px;
-          font-weight: 800;
-        }
-
+        .footer p,
         .footer small {
-          color: #89948b;
-          font-size: 11px;
+          color: var(--muted);
         }
 
-        @media (max-width: 1050px) {
+        @media (max-width: 1100px) {
+
           .main-header {
-            gap: 10px;
-            padding: 10px 18px;
+            flex-wrap: wrap;
+            justify-content: center;
+          }
+
+          .main-nav a {
+            font-size: 13px;
+            padding: 9px;
           }
 
           .brand strong {
             font-size: 18px;
           }
 
-          .main-nav a {
-            padding: 10px;
-            font-size: 12px;
-          }
-
-          .teacher-account {
-            font-size: 13px;
-          }
-
           .dashboard-sidebar {
-            width: 190px;
-            flex-basis: 190px;
+            width: 170px;
           }
 
-          .quick-cards,
-          .dashboard-preview,
-          .exams-section,
-          .support-section {
-            width: calc(100% - 50px);
-          }
         }
 
         @media (max-width: 760px) {
+
           .main-header {
-            width: calc(100% - 20px);
-            min-height: auto;
-            margin-top: 6px;
-            padding: 13px;
-            border-radius: 22px;
-            flex-wrap: wrap;
-            justify-content: space-between;
+            width: calc(100% - 16px);
+            border-radius: 20px;
+            padding: 12px;
           }
 
-          .brand {
-            gap: 8px;
-          }
-
-          .atom {
-            font-size: 31px;
-          }
-
-          .brand-divider {
-            height: 29px;
+          .brand-logo {
+            width: 42px;
+            height: 35px;
           }
 
           .brand strong {
@@ -1190,124 +975,87 @@ export default function Home() {
           }
 
           .teacher-account {
-            font-size: 11px;
-          }
-
-          .account-icon {
-            font-size: 19px;
+            font-size: 12px;
           }
 
           .main-nav {
-            order: 3;
             width: 100%;
-            justify-content: space-around;
-            border-top: 1px solid #ffffff25;
-            padding-top: 8px;
-            gap: 2px;
+            flex-wrap: wrap;
+            gap: 4px;
           }
 
           .main-nav a {
-            gap: 4px;
-            padding: 7px 5px;
-            font-size: 10px;
-          }
-
-          .main-nav a span {
-            font-size: 15px;
+            font-size: 11px;
+            padding: 8px;
           }
 
           .hero {
-            width: calc(100% - 20px);
-            height: auto;
-            min-height: 0;
+            width: calc(100% - 16px);
             grid-template-columns: 1fr;
           }
 
           .hero-photo {
             grid-row: 1;
-            height: 260px;
-            clip-path: none;
+            min-height: 280px;
           }
 
           .hero-photo img {
-            object-position: center 22%;
+            object-position: center 20%;
           }
 
           .hero-copy {
-            padding: 25px 12px 28px;
+            padding: 22px 12px;
           }
 
           .hero-title-row h1 {
-            font-size: 34px;
+            font-size: 32px;
           }
 
           .fire {
-            font-size: 36px;
+            font-size: 32px;
           }
 
           .teacher-name {
-            min-width: 85%;
-            padding: 7px 12px;
-            font-size: 21px;
+            font-size: 19px;
+            padding: 7px 20px;
           }
 
           .hero-motto {
-            font-size: 19px;
+            font-size: 18px;
           }
 
           .hero-bottom {
             font-size: 14px;
           }
 
-          .formula {
-            top: 20px;
-            left: 20px;
-            font-size: 25px;
-          }
-
-          .atom-decoration {
-            top: 15px;
-            right: 18px;
-            font-size: 48px;
-          }
-
           .quick-cards {
             width: calc(100% - 24px);
             grid-template-columns: 1fr;
             gap: 12px;
-            margin-top: 14px;
           }
 
           .quick-card {
-            min-height: 165px;
+            min-height: 145px;
           }
 
           .quick-icon {
-            font-size: 43px;
+            font-size: 38px;
           }
 
           .quick-card strong {
-            font-size: 20px;
-          }
-
-          .quick-card p {
-            font-size: 14px;
+            font-size: 19px;
           }
 
           .dashboard-preview {
             width: calc(100% - 24px);
-            margin-top: 16px;
             flex-direction: column;
-            min-height: 0;
           }
 
           .dashboard-sidebar {
-            width: 100%;
-            flex-basis: auto;
-            padding: 8px;
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 5px;
+            width: auto;
+            display: flex;
+            flex-direction: row;
+            flex-wrap: wrap;
           }
 
           .sidebar-logo {
@@ -1315,71 +1063,16 @@ export default function Home() {
           }
 
           .sidebar-item {
-            justify-content: center;
-            min-height: 37px;
-            padding: 6px 4px;
-            gap: 5px;
-            font-size: 10px;
-          }
-
-          .sidebar-item span {
-            font-size: 14px;
-          }
-
-          .dashboard-heading {
-            height: 48px;
-            padding: 0 12px;
-          }
-
-          .dashboard-heading h2 {
-            font-size: 17px;
-          }
-
-          .dashboard-avatar {
-            width: 32px;
-            height: 32px;
+            font-size: 11px;
+            padding: 8px;
           }
 
           .stats-grid {
             grid-template-columns: 1fr;
-            gap: 7px;
-            padding: 10px;
-          }
-
-          .stat-box {
-            min-height: 60px;
-          }
-
-          .stat-box strong {
-            font-size: 12px;
-          }
-
-          .stat-box b {
-            font-size: 20px;
-          }
-
-          .dashboard-lower {
-            grid-template-columns: 1fr;
-            padding: 0 10px 10px;
-            gap: 10px;
-          }
-
-          .dashboard-footer {
-            padding: 8px 12px 12px;
-            font-size: 9px;
           }
 
           .exams-section {
-            width: calc(100% - 28px);
-            margin-top: 38px;
-          }
-
-          .section-title h2 {
-            font-size: 25px;
-          }
-
-          .section-title p {
-            font-size: 12px;
+            width: calc(100% - 24px);
           }
 
           .exam-grid {
@@ -1388,22 +1081,14 @@ export default function Home() {
 
           .support-section {
             width: calc(100% - 24px);
-            padding: 20px;
-            align-items: flex-start;
             flex-direction: column;
+            align-items: flex-start;
           }
 
-          .support-numbers {
-            width: 100%;
-          }
-
-          .support-numbers a {
-            flex: 1;
-            text-align: center;
-            font-size: 11px;
-          }
         }
+
       `}</style>
+
     </main>
   );
 }
